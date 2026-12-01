@@ -1,0 +1,62 @@
+{
+  "Broad, resonant edge": {
+    "max_weak_coupling_relative_error": 2.7773765722827193e-06,
+    "peak_probe_rate": 0.001,
+    "peak_rate": 8.332939831146545e-05,
+    "low_rate": 8.332939831146545e-05,
+    "high_rate_times_probe": 0.001633986842597063
+  },
+  "Narrow, resonant edge": {
+    "max_weak_coupling_relative_error": 0.0039147598950604046,
+    "peak_probe_rate": 0.001,
+    "peak_rate": 0.0031313623203214616,
+    "low_rate": 0.0031313623203214616,
+    "high_rate_times_probe": 0.0016657747861485196
+  },
+  "Detuned edge resonance": {
+    "max_weak_coupling_relative_error": 0.0002778414128532525,
+    "peak_probe_rate": 3.4673685045253166,
+    "peak_rate": 0.00020827907869505827,
+    "low_rate": 5.4672978986051914e-05,
+    "high_rate_times_probe": 0.001665748174298532
+  },
+  "Detuned + anyonic phase kick": {
+    "max_weak_coupling_relative_error": 0.0003816676378968209,
+    "peak_probe_rate": 3.1622776601683795,
+    "peak_rate": 0.00033490094378512726,
+    "low_rate": 5.4688485269322774e-05,
+    "high_rate_times_probe": 0.0012539901466517768
+  },
+  "refill_4e-05": {
+    "occupancy": 0.1804601167222415,
+    "escape_rate": 0.00018162743819968331,
+    "telegraph_max_absolute_error": 8.201784363082165e-05
+  },
+  "refill_0.0004": {
+    "occupancy": 0.6875955083217414,
+    "escape_rate": 0.00018162743819968331,
+    "telegraph_max_absolute_error": 0.0002149805037339192
+  },
+  "refill_0.004": {
+    "occupancy": 0.9563532851558858,
+    "escape_rate": 0.00018162743819968331,
+    "telegraph_max_absolute_error": 0.0015226034134131483
+  },
+  "threshold_spectrum": {
+    "0.33333": {
+      "low_log_slope": -0.6666874083073406,
+      "expected_slope": -0.6666666666666667,
+      "high_tail_relative_error": -4.444409926751547e-07
+    },
+    "0.66667": {
+      "low_log_slope": -0.3333932005775593,
+      "expected_slope": -0.33333333333333337,
+      "high_tail_relative_error": -1.1111002473640497e-06
+    },
+    "1": {
+      "low_log_slope": -0.00021943765728714044,
+      "expected_slope": 0.0,
+      "high_tail_relative_error": -1.9999760008104772e-06
+    }
+  }
+}

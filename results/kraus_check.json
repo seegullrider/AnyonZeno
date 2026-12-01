@@ -1,0 +1,7 @@
+{
+  "points": 562,
+  "max_relative_lifetime_error": 6.234897487189528e-09,
+  "max_channel_difference_between_QPC2_bases": 1.5543122344752192e-15,
+  "max_subleading_to_leading_pole_ratio": 0.8543958251542704,
+  "min_longitudinal_residue": 0.9987227988259816
+}
