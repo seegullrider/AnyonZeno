@@ -1,4 +1,4 @@
-import assert from 'node:assert/strict';
+import {bin} from './series.mjs';
 
 const pi = Math.PI;
 const gamma3 = 1000 / (2 * pi);
@@ -72,89 +72,74 @@ function lifetime(gamma, detuning, T, theta, jitter = 0) {
     return shift < 0 && shift > -1 ? -2 / (gamma * Math.log1p(shift)) : NaN;
 }
 
-function random(seed) {
-    let state = seed >>> 0;
-    return () => {
-        state = (state + 0x9e3779b9) >>> 0;
-        let value = Math.imul(state ^ (state >>> 16), 0x21f0aaad);
-        value = Math.imul(value ^ (value >>> 15), 0x735a2d97);
-        return ((value ^ (value >>> 15)) >>> 0) / 2 ** 32;
-    };
+const randomIncrement = 0x9e3779b9;
+
+function uniform(state) {
+    let value = Math.imul(state ^ (state >>> 16), 0x21f0aaad);
+    value = Math.imul(value ^ (value >>> 15), 0x735a2d97);
+    return ((value ^ (value >>> 15)) >>> 0) / 2 ** 32;
 }
 
-const bin = 20;
-
 function trajectory({steps, seed, phase, gamma = gamma3, detuning = 0, T1 = 0.5, T2 = 0.5, theta = theta3, jitter = 0}) {
-    const rng = random(seed);
-    const [[inside1, inside2], [outside1, outside2]] = drains(T1, T2, theta, phase);
-    const insideProbability = abs2(...inside1);
-    const outsideProbability = abs2(...outside1);
+    let randomState = ((seed | 0) + randomIncrement) | 0;
+    const [[[in1r, in1i], [in2r, in2i]], [[out1r, out1i], [out2r, out2i]]] = drains(T1, T2, theta, phase);
+    const insideProbability = abs2(in1r, in1i);
+    const outsideProbability = abs2(out1r, out1i);
     const frequencies = Math.hypot(1, detuning);
     const kx = 1 / frequencies;
     const kz = detuning / frequencies;
     const alpha = frequencies / gamma;
+    const halfWidth = Math.sqrt(3) * jitter;
     let cos = Math.cos(alpha);
     let sin = Math.sin(alpha);
-    let ar = rng() < 0.5 ? 1 : 0;
+    let ar = uniform(randomState) < 0.5 ? 1 : 0;
     let ai = 0;
     let br = 1 - ar;
     let bi = 0;
     const values = new Float64Array(Math.floor(steps / bin));
-    let count = 0;
-    for (let n = 0; n < values.length * bin; n++) {
-        if (jitter !== 0) {
-            const angle = alpha * (1 + Math.sqrt(3) * jitter * (2 * rng() - 1));
-            cos = Math.cos(angle);
-            sin = Math.sin(angle);
+    for (let i = 0; i < values.length; i++) {
+        let count = 0;
+        for (let n = 0; n < bin; n++) {
+            if (jitter !== 0) {
+                randomState = (randomState + randomIncrement) | 0;
+                const angle = alpha * (1 + halfWidth * (2 * uniform(randomState) - 1));
+                cos = Math.cos(angle);
+                sin = Math.sin(angle);
+            }
+            const pr = cos * ar + sin * (kz * ai + kx * bi);
+            const ph = cos * ai - sin * (kz * ar + kx * br);
+            const qr = cos * br + sin * (kx * ai - kz * bi);
+            const qh = cos * bi - sin * (kx * ar - kz * br);
+            const inside = abs2(pr, ph);
+            const outside = abs2(qr, qh);
+            const totalWeight = inside + outside;
+            const firstWeight = inside * insideProbability + outside * outsideProbability;
+            randomState = (randomState + randomIncrement) | 0;
+            // Compare with P(D1) = firstWeight / totalWeight without division.
+            const first = uniform(randomState) * totalWeight < firstWeight;
+            const mr = first ? in1r : in2r;
+            const mi = first ? in1i : in2i;
+            const nr = first ? out1r : out2r;
+            const ni = first ? out1i : out2i;
+            ar = pr * mr - ph * mi;
+            ai = pr * mi + ph * mr;
+            br = qr * nr - qh * ni;
+            bi = qr * ni + qh * nr;
+            // A common amplitude scale leaves the conditional state unchanged.
+            // Rescale before the squared amplitudes can approach underflow.
+            const selectedWeight = first ? firstWeight : totalWeight - firstWeight;
+            if (selectedWeight < 2 ** -256) {
+                const scale = 1 / Math.sqrt(selectedWeight);
+                ar *= scale;
+                ai *= scale;
+                br *= scale;
+                bi *= scale;
+            }
+            count += first ? 0 : 1;
         }
-        const pr = cos * ar + sin * (kz * ai + kx * bi);
-        const ph = cos * ai - sin * (kz * ar + kx * br);
-        const qr = cos * br + sin * (kx * ai - kz * bi);
-        const qh = cos * bi - sin * (kx * ar - kz * br);
-        const p = abs2(pr, ph) * insideProbability + abs2(qr, qh) * outsideProbability;
-        const first = rng() < p;
-        const [mr, mi] = first ? inside1 : inside2;
-        const [nr, ni] = first ? outside1 : outside2;
-        const norm = 1 / Math.sqrt(first ? p : 1 - p);
-        ar = (pr * mr - ph * mi) * norm;
-        ai = (pr * mi + ph * mr) * norm;
-        br = (qr * nr - qh * ni) * norm;
-        bi = (qr * ni + qh * nr) * norm;
-        count += Number(!first);
-        if ((n + 1) % bin === 0) {
-            values[Math.floor(n / bin)] = count / bin;
-            count = 0;
-        }
+        values[i] = count / bin;
     }
     return values;
-}
-
-const kernel = grid(41, -20, 20).map(x => Math.exp(-0.5 * (x * bin / 100) ** 2));
-const weight = kernel.reduce((a, b) => a + b, 0);
-function filter(values) {
-    return Float64Array.from({length: values.length - kernel.length + 1}, (_, i) => {
-        let sum = 0;
-        for (let j = 0; j < kernel.length; j++) sum += values[i + j] * kernel[j];
-        return sum / weight;
-    });
-}
-
-function covariance(values, lags) {
-    const mean = values.reduce((a, b) => a + b, 0) / values.length;
-    return lags.map(lag => {
-        let sum = 0;
-        for (let i = lag; i < values.length; i++) sum += (values[i] - mean) * (values[i - lag] - mean);
-        return sum / (values.length - lag);
-    });
-}
-
-function fitLifetime(times, cov, reference) {
-    const points = times.map((t, i) => [t, Math.log(cov[i])])
-        .filter(([t, y]) => t >= 0.1 * reference && t <= reference && Number.isFinite(y));
-    assert(points.length > 5);
-    const n = points.length;
-    const [sx, sy, sxx, sxy] = points.reduce(([a,b,c,d], [x,y]) => [a+x,b+y,c+x*x,d+x*y], [0,0,0,0]);
-    return -2 * (n * sxx - sx * sx) / (n * sxy - sx * sy);
 }
 
 function exactCovariance(phase, lags) {
@@ -172,7 +157,8 @@ function exactCovariance(phase, lags) {
     });
 }
 
-export {lifetime, drains, channel, trajectory, filter, fitLifetime, exactCovariance, gamma3, theta3, pi, bin, grid, loggrid, slowRealPole, covariance, abs2};
+export {lifetime, drains, channel, trajectory, exactCovariance, gamma3, theta3, pi, grid, loggrid, slowRealPole, abs2};
+export {bin, covariance, filter, fitLifetime} from './series.mjs';
 
 
 
