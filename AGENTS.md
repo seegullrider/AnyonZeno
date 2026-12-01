@@ -2,7 +2,7 @@
 
 ## Project Structure
 
-This repository reproduces Figures 3 and 4 of the Anyon Zeno effect paper. The root-level `model.mjs` implements the shared scattering model, average channel, and trajectory simulation. `reproduce.mjs` generates figure data, and `plot.py` renders it. `edge_continuum.py` runs the open-system extension documented in `EDGE_CONTINUUM.md`. The `author/` directory holds the source paper, original data, and checksum manifest. Generated CSV, JSON, PNG, and SVG files belong in `results/`.
+This repository reproduces Figures 3 and 4 of the Anyon Zeno effect paper. The root-level `model.mjs` implements the shared scattering model, average channel, and trajectory simulation. `reproduce.mjs` generates figure data, and `plot.py` renders it. `edge_continuum.py` runs the open-system extension documented in `EDGE_CONTINUUM.md`. The `author/` directory holds the original data and checksum manifest. The paper PDF is kept locally at `author/paper.pdf` and ignored by Git. The [README](README.md) links to the paper on arXiv. Generated CSV, JSON, PNG, and SVG files belong in `results/`.
 
 ## Development Commands
 
